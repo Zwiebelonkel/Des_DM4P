@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { TopbarComponent } from "./components/topbar/topbar.component";
 import { InputZoneComponent } from "./components/input-zone/input-zone.component";
 import { OutputZoneComponent } from "./components/output-zone/output-zone.component";
+import { LandingPageComponent } from "./components/landing-page.component";
 import { SessionService } from "./services/session.service";
 
 /**
@@ -12,28 +13,42 @@ import { SessionService } from "./services/session.service";
 @Component({
   selector: "sb-root",
   standalone: true,
-  imports: [TopbarComponent, InputZoneComponent, OutputZoneComponent],
+  imports: [
+    LandingPageComponent,
+    TopbarComponent,
+    InputZoneComponent,
+    OutputZoneComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="app" data-screen-label="Signbridge main">
-      <sb-topbar />
-      <main class="main">
-        <sb-input-zone (text)="onText($event)" />
-        <sb-output-zone
-          [items]="session.items()"
-          [live]="session.recording()"
-          [current]="session.current()"
-          [liveHistory]="session.liveHistory()"
-          animMode="gentle"
-          [transcript]="session.transcript()"
-          [transcriptIsPlaceholder]="session.isPlaceholder()"
-        />
-      </main>
-    </div>
+    @if (started()) {
+      <div class="app" data-screen-label="Signbridge main">
+        <sb-topbar />
+        <main class="main">
+          <sb-input-zone (text)="onText($event)" />
+          <sb-output-zone
+            [items]="session.items()"
+            [live]="session.recording()"
+            [current]="session.current()"
+            [liveHistory]="session.liveHistory()"
+            animMode="gentle"
+            [transcript]="session.transcript()"
+            [transcriptIsPlaceholder]="session.isPlaceholder()"
+          />
+        </main>
+      </div>
+    } @else {
+      <sb-landing-page (start)="startApp()" />
+    }
   `,
 })
 export class AppComponent {
   readonly session = inject(SessionService);
+  readonly started = signal(false);
+
+  startApp(): void {
+    this.started.set(true);
+  }
 
   /** Getippter oder hochgeladener Text → echte Übersetzungspipeline. */
   onText(text: string): void {
